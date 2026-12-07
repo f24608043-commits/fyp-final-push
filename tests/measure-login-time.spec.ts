@@ -4,7 +4,7 @@ test.describe('Login Time Measurement', () => {
   test('measure login time', async ({ page }) => {
     // Navigate to sign-in page
     const startTime = Date.now();
-    await page.goto('http://localhost:4005/sign-in');
+    await page.goto('http://localhost:3000/sign-in');
     await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
     
     // Fill in credentials

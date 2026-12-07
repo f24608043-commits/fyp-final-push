@@ -3,20 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function MessageButton({ tutorId }: { tutorId: string }) {
+export default function MessageButton({ tutorId, userId }: { tutorId?: string; userId?: string }) {
+  const targetUserId = userId || tutorId || "";
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {
+    if (!targetUserId) return;
     try {
       setError(null);
       setLoading(true);
-      
+
       const response = await fetch("/api/messaging/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ otherUserId: tutorId }),
+        body: JSON.stringify({ otherUserId: targetUserId }),
       });
 
       if (!response.ok) {
@@ -25,7 +27,6 @@ export default function MessageButton({ tutorId }: { tutorId: string }) {
       }
 
       const data = await response.json();
-      // Navigate to the conversation
       router.push(`/messages/${data.conversationId}`);
     } catch (err: any) {
       setError(err.message);
@@ -40,7 +41,7 @@ export default function MessageButton({ tutorId }: { tutorId: string }) {
       <button
         type="button"
         onClick={handleClick}
-        disabled={loading}
+        disabled={loading || !targetUserId}
         className="rounded-xl border-2 border-tertiary bg-tertiary/10 text-tertiary px-3 py-2 font-label-sm font-bold shadow-clay-surface hover:from-tertiary/10 hover:to-tertiary/10 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
       >
         {loading ? (

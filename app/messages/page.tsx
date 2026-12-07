@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import { getConversations, getUnreadCount } from "../messaging/actions";
 import { createClient } from "@/utils/supabase/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Mascot from "@/components/Mascot";
 import ConversationsRealtimeList from "./ConversationsRealtimeList";
 import MessageThread from "./MessageThread";
 
 export default function MessagesPage() {
+  const router = useRouter();
   const [conversations, setConversations] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export default function MessagesPage() {
       const { data: { user } } = await supabase.auth.getUser();
       
       if (!user) {
-        redirect("/sign-in");
+        router.replace("/sign-in");
         return;
       }
 
@@ -42,7 +43,7 @@ export default function MessagesPage() {
     }
 
     loadData();
-  }, []);
+  }, [router]);
 
   return (
     <div className="w-full h-screen flex flex-col md:flex-row bg-gradient-to-br from-background via-tertiary/10 to-tertiary/10">

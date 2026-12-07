@@ -6,7 +6,7 @@ import { createClient } from "@/utils/supabase/client";
 import { subscribeToConversation, broadcastTyping } from "@/lib/realtime";
 import { usePresence } from "@/hooks/usePresence";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 
 interface Message {
@@ -24,6 +24,7 @@ interface Message {
 }
 
 export default function MessageThreadPage({ params }: { params: Promise<{ id: string }> }) {
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -62,7 +63,7 @@ export default function MessageThreadPage({ params }: { params: Promise<{ id: st
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) {
-          redirect("/sign-in");
+          router.replace("/sign-in");
           return;
         }
 
@@ -132,7 +133,7 @@ export default function MessageThreadPage({ params }: { params: Promise<{ id: st
     return () => {
       mounted = false;
     };
-  }, [params]);
+  }, [params, router]);
 
   // Real-time message subscription & typing events
   useEffect(() => {
@@ -303,7 +304,7 @@ export default function MessageThreadPage({ params }: { params: Promise<{ id: st
 
     try {
       await leaveGroup(conversationId);
-      redirect("/messages");
+      router.push("/messages");
     } catch (error: any) {
       console.error("Error leaving group:", error);
       alert(error.message || "Failed to leave group");

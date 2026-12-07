@@ -66,6 +66,11 @@ export async function POST(request: Request) {
       })
       .returning();
 
+    await db
+      .update(conversations)
+      .set({ lastMessageAt: new Date(), updatedAt: new Date() })
+      .where(eq(conversations.id, conversation.id));
+
     return NextResponse.json({ success: true, message });
   } catch (error: any) {
     console.error("Error sending message:", error);

@@ -5,6 +5,8 @@ import { eq, and, count, desc } from "drizzle-orm";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import Mascot from "@/components/Mascot";
+import ScheduleGroupSessionButton from "./ScheduleGroupSessionButton";
+import { createAnnouncement } from "../actions";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -167,23 +169,7 @@ export default async function GroupDetailPage({ params }: PageProps) {
                 Scheduled Sessions
               </h3>
             </div>
-            <button
-              onClick={() => {
-                const startTime = prompt("Enter start time (ISO format, e.g., 2024-01-15T14:00:00):");
-                if (startTime) {
-                  const endTime = prompt("Enter end time (ISO format, optional):");
-                  fetch(`/api/groups/${id}/sessions`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ startTime, endTime: endTime || null, notes: '' })
-                  }).then(() => window.location.reload());
-                }
-              }}
-              className="inline-flex items-center gap-2 rounded-full bg-tertiary text-text-primary px-4 py-2 font-label-sm font-bold shadow-clay-surface border-2 border-surface/30 transform hover:scale-105 transition-all active:scale-95"
-            >
-              <span className="material-symbols-outlined text-[18px]">add</span>
-              Schedule Session
-            </button>
+            <ScheduleGroupSessionButton groupId={id} />
           </div>
           
           {groupSessions.length === 0 ? (
@@ -256,13 +242,17 @@ export default async function GroupDetailPage({ params }: PageProps) {
           <h3 className="font-headline-md text-headline-md text-text-primary font-bold mb-4">
             Create Announcement
           </h3>
-          <form className="space-y-4">
+          <form action={createAnnouncement} className="space-y-4">
+            <input type="hidden" name="groupId" value={id} />
             <input
               type="text"
+              name="title"
+              required
               placeholder="Announcement title"
               className="w-full rounded-xl border-2 border-surface-border px-4 py-3 font-body-md text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
             />
             <textarea
+              name="content"
               placeholder="What's happening in your class?"
               rows={3}
               className="w-full rounded-xl border-2 border-surface-border px-4 py-3 font-body-md text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"

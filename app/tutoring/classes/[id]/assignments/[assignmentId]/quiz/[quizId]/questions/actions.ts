@@ -66,9 +66,10 @@ export async function createQuestion(formData: FormData) {
     }
 
     revalidatePath(`/tutoring/classes/${groupId}/assignments/${assignmentId}/quiz/${quizId}/questions`);
-    redirect(`/tutoring/classes/${groupId}/assignments/${assignmentId}/quiz/${quizId}/questions`);
   } catch (error: any) {
     console.error("Error creating question:", error);
     throw new Error(error.message || "Failed to create question. Please try again.");
   }
+
+  redirect(`/tutoring/classes/${groupId}/assignments/${assignmentId}/quiz/${quizId}/questions`);
 }

@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { usePresence } from "@/hooks/usePresence";
 import { createClient } from "@/utils/supabase/client";
-import { getConversations, getUnreadCount } from "../messaging/actions";
+import { getConversations } from "../messaging/actions";
 
 // Helper function for relative time
 function getRelativeTime(date: Date): string {
@@ -90,8 +89,6 @@ export default function ConversationsRealtimeList({
       </div>
     );
   }
-
-  const router = useRouter();
 
   return (
     <div className="space-y-2 md:space-y-3">
@@ -204,6 +201,9 @@ export default function ConversationsRealtimeList({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                  onKeyDown={(e) => {
                     e.stopPropagation();
                   }}
                   className="hidden md:shrink-0 md:inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-success to-primary text-text-primary px-3 py-1.5 font-label-sm font-bold shadow-clay-surface border-2 border-surface/30 transform hover:scale-105 transition-all active:scale-95 text-xs"

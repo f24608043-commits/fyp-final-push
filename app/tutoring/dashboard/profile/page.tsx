@@ -2,43 +2,45 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { redirect } from "next/navigation";
-import Mascot from "@/components/Mascot";
+import { useRouter } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 
 export default function EditProfilePage() {
+  const router = useRouter();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadProfile() {
       try {
-        const supabase = await createClient();
+        const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
-        
+
         if (!user) {
-          redirect("/sign-in");
+          router.replace("/sign-in");
           return;
         }
 
         const response = await fetch(`/api/tutor-profile?tutorId=${user.id}`);
         const data = await response.json();
         setProfile(data.profile);
-      } catch (error) {
-        console.error("Error loading profile:", error);
+      } catch (err) {
+        console.error("Error loading profile:", err);
       } finally {
         setLoading(false);
       }
     }
 
     loadProfile();
-  }, []);
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
+    setError(null);
 
     try {
       const formData = new FormData(e.currentTarget);
@@ -48,13 +50,15 @@ export default function EditProfilePage() {
       });
 
       if (response.ok) {
-        redirect("/tutoring/dashboard");
+        router.push("/tutoring/dashboard");
+        router.refresh();
       } else {
-        alert("Failed to update profile");
+        const data = await response.json().catch(() => ({}));
+        setError(data.error || "Failed to update profile");
       }
-    } catch (error) {
-      console.error("Error updating profile:", error);
-      alert("Failed to update profile");
+    } catch (err) {
+      console.error("Error updating profile:", err);
+      setError("Failed to update profile");
     } finally {
       setSaving(false);
     }
@@ -104,6 +108,11 @@ export default function EditProfilePage() {
 
       {/* Profile Form */}
       <div className="max-w-4xl mx-auto">
+        {error && (
+          <div className="mb-4 rounded-xl border-2 border-error/30 bg-error/10 p-4 text-error font-body-sm">
+            {error}
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="rounded-[24px] bg-surface p-6 shadow-clay-surface border-4 border-tertiary/30">
             <div className="space-y-4">
@@ -111,8 +120,8 @@ export default function EditProfilePage() {
                 <label className="block font-label-sm font-semibold mb-1 text-text-primary">
                   Bio
                 </label>
-                <textarea 
-                  name="bio" 
+                <textarea
+                  name="bio"
                   required
                   defaultValue={profile?.bio || ""}
                   className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
@@ -124,8 +133,8 @@ export default function EditProfilePage() {
                 <label className="block font-label-sm font-semibold mb-1 text-text-primary">
                   Subjects (comma-separated)
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   name="subjects"
                   required
                   defaultValue={profile?.subjects?.join(", ") || ""}
@@ -137,8 +146,8 @@ export default function EditProfilePage() {
                 <label className="block font-label-sm font-semibold mb-1 text-text-primary">
                   Hourly Rate (leave blank for free)
                 </label>
-                <input 
-                  type="number" 
+                <input
+                  type="number"
                   name="hourlyRate"
                   defaultValue={profile?.hourlyRate || ""}
                   className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
@@ -149,8 +158,8 @@ export default function EditProfilePage() {
                 <label className="block font-label-sm font-semibold mb-1 text-text-primary">
                   Timezone
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   name="timezone"
                   required
                   defaultValue={profile?.timezone || "UTC"}
@@ -173,7 +182,7 @@ export default function EditProfilePage() {
               disabled={saving}
               className="flex-1 rounded-xl bg-tertiary text-text-primary px-4 py-3 font-label-md font-bold shadow-clay-surface border-4 border-surface/30 transform hover:scale-105 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-             {saving ? "Saving..." : "Save Changes"}
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

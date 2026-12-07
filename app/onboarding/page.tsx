@@ -1,8 +1,9 @@
-﻿import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/utils/supabase/server";
 import { db } from "@/db";
 import { courses, profiles } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import OnboardingForm from "./OnboardingForm";
 
 export default async function OnboardingPage({
@@ -40,12 +41,12 @@ export default async function OnboardingPage({
         <div className="w-full max-w-md rounded-[24px] bg-surface p-8 shadow-clay-surface border border-surface-border text-center">
           <h1 className="font-headline-xl text-text-primary font-extrabold mb-4">Error</h1>
           <p className="font-body-md text-text-muted mb-6">{params.error}</p>
-          <button
-            onClick={() => window.location.href = "/onboarding"}
-            className="px-6 py-3 rounded-full bg-primary text-text-primary font-label-md font-bold uppercase tracking-wider shadow-clay-primary hover:bg-primary/90 transition-all"
+          <Link
+            href="/onboarding"
+            className="inline-block px-6 py-3 rounded-full bg-primary text-text-primary font-label-md font-bold uppercase tracking-wider shadow-clay-primary hover:bg-primary/90 transition-all"
           >
             Try Again
-          </button>
+          </Link>
         </div>
       </div>
     );

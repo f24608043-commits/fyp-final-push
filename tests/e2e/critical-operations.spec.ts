@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // Test configuration
-const BASE_URL = process.env.BASE_URL || 'http://localhost:4005';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 
 // Test credentials - these should be actual test users
 const TUTOR_EMAIL = process.env.TUTOR_EMAIL || 'tutor@example.com';

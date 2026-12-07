@@ -3,7 +3,7 @@
 import { db } from "@/db";
 import { groups, groupMembers } from "@/db/schema";
 import { createClient } from "@/utils/supabase/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -23,6 +23,7 @@ export async function joinClassByCode(formData: FormData) {
 
   const normalizedCode = groupCode.trim().toUpperCase();
 
+  let targetGroupId: string;
   try {
     // Find group by code
     const [group] = await db
@@ -35,12 +36,15 @@ export async function joinClassByCode(formData: FormData) {
       throw new Error("Invalid class code. Please check and try again.");
     }
 
-    // Check if user is already a member
+    // Check if user is already a member of this specific group
     const [existingMember] = await db
       .select()
       .from(groupMembers)
       .where(
-        eq(groupMembers.userId, user.id)
+        and(
+          eq(groupMembers.groupId, group.id),
+          eq(groupMembers.userId, user.id)
+        )
       )
       .limit(1);
 
@@ -55,8 +59,8 @@ export async function joinClassByCode(formData: FormData) {
       role: "student",
     });
 
+    targetGroupId = group.id;
     revalidatePath("/classes");
-    redirect(`/classes/${group.id}`);
   } catch (error: any) {
     console.error("Error joining class:", error);
     if (error.message.includes("Invalid class code") || error.message.includes("already a member")) {
@@ -64,4 +68,6 @@ export async function joinClassByCode(formData: FormData) {
     }
     throw new Error("Failed to join class. Please try again.");
   }
+
+  redirect(`/classes/${targetGroupId}`);
 }

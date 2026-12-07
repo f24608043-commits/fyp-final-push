@@ -8,6 +8,7 @@ import {
 } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import MessageButton from "../MessageButton";
 
 export default async function TutoringLearnersPage() {
   const supabase = await createClient();
@@ -168,10 +169,7 @@ export default async function TutoringLearnersPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <a href={`/messages/${learner.id}`} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-text-primary font-label-md font-bold shadow-clay-primary hover:bg-primary/90 transition-all">
-                      <span className="material-symbols-outlined text-[18px]">chat</span>
-                      Message
-                    </a>
+                    <MessageButton userId={learner.id} />
                   </div>
                 </div>
               ))}

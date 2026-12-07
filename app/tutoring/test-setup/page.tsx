@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Mascot from "@/components/Mascot";
+
+const SPEAKER_BAR_HEIGHTS = [28, 44, 56, 40, 32];
 
 export default function TestSetupPage() {
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
@@ -12,36 +14,29 @@ export default function TestSetupPage() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
   const [speakerError, setSpeakerError] = useState<string | null>(null);
-  
+
   const videoRef = useRef<HTMLVideoElement>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const micSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      cleanupCamera();
-      cleanupMic();
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
+  const cleanupCamera = useCallback(() => {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+    }
+    setCameraStream(null);
   }, []);
 
-  const cleanupCamera = () => {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      setCameraStream(null);
+  const cleanupMic = useCallback(() => {
+    if (micStreamRef.current) {
+      micStreamRef.current.getTracks().forEach((track) => track.stop());
+      micStreamRef.current = null;
     }
-  };
-
-  const cleanupMic = () => {
-    if (micStream) {
-      micStream.getTracks().forEach(track => track.stop());
-      setMicStream(null);
-    }
+    setMicStream(null);
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
@@ -55,15 +50,42 @@ export default function TestSetupPage() {
       analyserRef.current = null;
     }
     if (audioContextRef.current) {
-      audioContextRef.current.close();
+      audioContextRef.current.close().catch(() => {});
       audioContextRef.current = null;
     }
-  };
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+        cameraStreamRef.current = null;
+      }
+      if (micStreamRef.current) {
+        micStreamRef.current.getTracks().forEach((track) => track.stop());
+        micStreamRef.current = null;
+      }
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      if (micSourceRef.current) {
+        micSourceRef.current.disconnect();
+      }
+      if (analyserRef.current) {
+        analyserRef.current.disconnect();
+      }
+      if (audioContextRef.current) {
+        audioContextRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   const startCamera = async () => {
     setCameraError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      cameraStreamRef.current = stream;
       setCameraStream(stream);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -81,6 +103,7 @@ export default function TestSetupPage() {
     setMicError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStreamRef.current = stream;
       setMicStream(stream);
 
       const audioContext = new AudioContext();
@@ -131,7 +154,7 @@ export default function TestSetupPage() {
 
       setTimeout(() => {
         oscillator.stop();
-        audioContext.close();
+        audioContext.close().catch(() => {});
         setSpeakerPlaying(false);
       }, 1000);
     } catch (error: any) {
@@ -172,7 +195,7 @@ export default function TestSetupPage() {
             <span className="material-symbols-outlined text-tertiary text-[24px]">videocam</span>
             <h2 className="font-headline-md text-headline-md text-text-primary font-extrabold">Camera</h2>
           </div>
-          
+
           <div className="relative bg-text-primary rounded-xl overflow-hidden mb-4 aspect-video">
             {cameraStream ? (
               <video
@@ -266,12 +289,12 @@ export default function TestSetupPage() {
           <div className="surface rounded-xl p-6 mb-4 flex items-center justify-center">
             {speakerPlaying ? (
               <div className="flex items-center gap-1">
-                {[...Array(5)].map((_, i) => (
+                {SPEAKER_BAR_HEIGHTS.map((height, i) => (
                   <div
                     key={i}
                     className="w-2 bg-tertiary rounded-full animate-pulse"
                     style={{
-                      height: `${20 + Math.random() * 40}px`,
+                      height: `${height}px`,
                       animationDelay: `${i * 0.1}s`,
                     }}
                   />

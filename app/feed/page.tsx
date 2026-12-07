@@ -173,7 +173,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
       ) : (
         <div className="mt-4 md:mt-6">
           <FeedListClient
-            key={feed.posts[0]?.id || "feed-empty"}
+            key={`${currentTag || "all"}-${feed.posts[0]?.id || "feed-empty"}-${feed.posts.length}`}
             initialPosts={feed.posts}
             nextCursor={feed.nextCursor}
             tag={currentTag}

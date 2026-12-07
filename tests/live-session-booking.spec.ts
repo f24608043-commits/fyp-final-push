@@ -14,7 +14,7 @@ test.describe('Live Session Booking - Database Verification', () => {
     test.setTimeout(90000);
 
     // Step 1: Login as learner
-    await page.goto('http://localhost:4005/sign-in');
+    await page.goto('http://localhost:3000/sign-in');
     await page.waitForLoadState('domcontentloaded', { timeout: 15000 });
 
     await page.fill('input[type="email"]', learnerEmail);
@@ -36,7 +36,7 @@ test.describe('Live Session Booking - Database Verification', () => {
     }
 
     // Step 2: Navigate to tutoring page
-    await page.goto('http://localhost:4005/tutoring');
+    await page.goto('http://localhost:3000/tutoring');
     await page.waitForLoadState('domcontentloaded', { timeout: 15000 });
 
     // Step 3: Find any tutor card

@@ -20,7 +20,7 @@ test.describe('Bug Fixes Verification', () => {
     
     // Assert real behavior: dashboard should render session requests section
     // Even if empty, the section should exist
-    const dashboardContent = page.locator('body').textContent();
+    const dashboardContent = await page.locator('body').textContent({ timeout: 5000 });
     expect(dashboardContent).toBeTruthy();
   });
 
@@ -54,15 +54,19 @@ test.describe('Bug Fixes Verification', () => {
       const firstItem = conversationItems.first();
       await expect(firstItem).toBeVisible();
       
-      // Check that the video call button is a standalone <a> tag
+      // Check that the video call button is a standalone <a> tag (not nested inside another <a>)
       const callButton = page.locator('a[href*="meet.jit.si"]').first();
       if (await callButton.isVisible()) {
-        // Verify it has stopPropagation
-        const hasStopPropagation = await callButton.evaluate((el) => {
-          const handler = el.onclick;
-          return handler && handler.toString().includes('stopPropagation');
-        });
-        expect(hasStopPropagation).toBeTruthy();
+        const hasAncestorAnchor = await callButton.evaluate((el) => !!el.parentElement?.closest('a'));
+        expect(hasAncestorAnchor).toBe(false);
+
+        // Verify clicking the Call link does NOT bubble to select the conversation item
+        const [popup] = await Promise.all([
+          page.waitForEvent('popup', { timeout: 5000 }).catch(() => null),
+          callButton.click(),
+        ]);
+        if (popup) await popup.close();
+        await expect(firstItem).not.toHaveClass(/bg-tertiary\/10/);
       }
     }
     
@@ -87,14 +91,14 @@ test.describe('Bug Fixes Verification', () => {
     // Verify we're NOT on sign-in page
     expect(page.url()).not.toContain('/sign-in');
     
-    // Should NOT redirect to /tutoring automatically (the bug was silent redirect)
-    expect(page.url()).not.toContain('/tutoring');
+    // Should stay on the booking page URL (not redirect to /tutoring)
+    expect(page.url()).toContain('/tutoring/book/');
+    
+    // Should NOT redirect to just /tutoring (the bug was silent redirect)
+    expect(page.url()).not.toBe('http://localhost:3000/tutoring');
     
     // Should show "Tutor Not Found" UI
     await expect(page.locator('text=Tutor Not Found')).toBeVisible();
-    
-    // URL should stay on the booking page
-    expect(page.url()).toContain('/tutoring/book/00000000-0000-0000-0000-000000000000');
   });
 
   test('Bug 4: usePresence singleton pattern', async ({ page }) => {

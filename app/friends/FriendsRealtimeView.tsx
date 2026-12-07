@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { acceptFriendRequest, rejectFriendRequest, removeFriend, sendFriendRequest, getFriendList, getPendingRequests } from "./actions";
 import { subscribeToFriendships } from "@/lib/realtime";
 import { usePresence } from "@/hooks/usePresence";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Mascot from "@/components/Mascot";
 
@@ -20,6 +21,7 @@ export default function FriendsRealtimeView({
   initialPendingRequests,
   initialSuggestedFriends,
 }: FriendsRealtimeViewProps) {
+  const router = useRouter();
   const [friends, setFriends] = useState<any[]>(initialFriends);
   const [pendingRequests, setPendingRequests] = useState<any[]>(initialPendingRequests);
   const [suggestedFriends, setSuggestedFriends] = useState<any[]>(initialSuggestedFriends);
@@ -116,6 +118,27 @@ export default function FriendsRealtimeView({
     } catch (error: any) {
       console.error("Send friend request error:", error);
       alert(error.message || "Failed to send friend request");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleStartChat = async (friendId: string) => {
+    setProcessingId(friendId);
+    try {
+      const response = await fetch("/api/messaging/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otherUserId: friendId }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.conversationId) {
+        throw new Error(data.error || "Failed to open chat");
+      }
+      router.push(`/messages/${data.conversationId}`);
+    } catch (error: any) {
+      console.error("Start chat error:", error);
+      alert(error.message || "Failed to open chat");
     } finally {
       setProcessingId(null);
     }
@@ -315,13 +338,15 @@ export default function FriendsRealtimeView({
                       <span className="font-bold text-secondary">{friend.streakCount || 0} day streak</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Link
-                        href={`/messages`}
-                        className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-text-primary transition-colors"
+                      <button
+                        type="button"
+                        onClick={() => handleStartChat(friend.id)}
+                        disabled={processingId === friend.id}
+                        className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-text-primary transition-colors disabled:opacity-50"
                         title="Chat"
                       >
                         <span className="material-symbols-outlined text-[18px]">chat</span>
-                      </Link>
+                      </button>
                       <Link
                         href={`/profile/${friend.id}`}
                         className="font-label-sm font-bold bg-gradient-to-r from-tertiary to-error text-text-primary px-3 py-1.5 rounded-full shadow-clay-surface border-2 border-surface/30 hover:scale-105 transition-transform text-xs"

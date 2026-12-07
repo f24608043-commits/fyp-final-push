@@ -769,7 +769,7 @@ export async function reportMessage(messageId: string, reason: string) {
 // Get conversations list for current user
 export async function getConversations(limit = 50) {
   const user = await getCurrentUser();
-  
+
   const userConversations = await db
     .select({
       conversation: conversations,
@@ -788,75 +788,87 @@ export async function getConversations(limit = 50) {
     .orderBy(desc(conversations.lastMessageAt))
     .limit(limit);
 
-  // Fetch participant info for direct messages
-  const conversationsWithParticipants = await Promise.all(
-    userConversations.map(async (item) => {
-      let participant = null;
-      
-      if (item.conversation.type === "direct") {
-        // Get the other participant
-        const [otherMember] = await db
+  if (userConversations.length === 0) {
+    return [];
+  }
+
+  const allConversationIds = userConversations.map((c) => c.conversation.id);
+  const directConversationIds = userConversations
+    .filter((c) => c.conversation.type === "direct")
+    .map((c) => c.conversation.id);
+
+  // Batch fetch direct participants and unread counts in parallel (3 total queries vs 1 + 3N)
+  const [otherMembersRows, unreadRows] = await Promise.all([
+    directConversationIds.length > 0
+      ? db
           .select({
-            userId: conversationMembers.userId,
+            conversationId: conversationMembers.conversationId,
+            id: profiles.id,
+            displayName: profiles.displayName,
+            avatarUrl: profiles.avatarUrl,
           })
           .from(conversationMembers)
+          .innerJoin(profiles, eq(conversationMembers.userId, profiles.id))
           .where(
             and(
-              eq(conversationMembers.conversationId, item.conversation.id),
+              inArray(conversationMembers.conversationId, directConversationIds),
               sql`${conversationMembers.userId} != ${user.id}`
             )
           )
-          .limit(1);
-        
-        if (otherMember) {
-          const [profile] = await db
-            .select({
-              id: profiles.id,
-              displayName: profiles.displayName,
-              avatarUrl: profiles.avatarUrl,
-            })
-            .from(profiles)
-            .where(eq(profiles.id, otherMember.userId))
-            .limit(1);
-          
-          participant = profile;
-        }
-      }
-      
-      return {
-        ...item,
-        participant,
-      };
-    })
-  );
+      : Promise.resolve([]),
+    db
+      .select({
+        conversationId: messages.conversationId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(messages)
+      .innerJoin(
+        conversationMembers,
+        and(
+          eq(conversationMembers.conversationId, messages.conversationId),
+          eq(conversationMembers.userId, user.id)
+        )
+      )
+      .where(
+        and(
+          inArray(messages.conversationId, allConversationIds),
+          sql`${messages.senderId} != ${user.id}`,
+          or(
+            isNull(conversationMembers.lastReadAt),
+            lt(conversationMembers.lastReadAt, messages.createdAt)
+          )
+        )
+      )
+      .groupBy(messages.conversationId),
+  ]);
 
-  // Calculate unread count for each conversation
-  const conversationsWithUnread = await Promise.all(
-    conversationsWithParticipants.map(async (item) => {
-      const whereConditions = [
-        eq(messages.conversationId, item.conversation.id),
-        sql`${messages.senderId} != ${user.id}`,
-      ];
+  const participantMap = new Map<
+    string,
+    { id: string; displayName: string | null; avatarUrl: string | null }
+  >();
+  for (const row of otherMembersRows) {
+    if (!participantMap.has(row.conversationId)) {
+      participantMap.set(row.conversationId, {
+        id: row.id,
+        displayName: row.displayName,
+        avatarUrl: row.avatarUrl,
+      });
+    }
+  }
 
-      if (item.lastReadAt === null) {
-        // All messages are unread
-      } else {
-        whereConditions.push(sql`${messages.createdAt} > ${item.lastReadAt.toISOString()}`);
-      }
+  const unreadMap = new Map<string, number>();
+  for (const row of unreadRows) {
+    unreadMap.set(row.conversationId, Number(row.count) || 0);
+  }
 
-      const [unreadResult] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(messages)
-        .where(and(...whereConditions));
-
-      return {
-        ...item,
-        unreadCount: unreadResult?.count || 0,
-      };
-    })
-  );
-
-  return conversationsWithUnread;
+  return userConversations.map((item) => ({
+    ...item,
+    participant:
+      item.conversation.type === "direct"
+        ? participantMap.get(item.conversation.id) ?? null
+        : null,
+    unreadCount: unreadMap.get(item.conversation.id) ?? 0,
+  }));
 }
 
 // Create a group conversation from tutor's enrollment roster

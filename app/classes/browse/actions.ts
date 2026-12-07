@@ -30,7 +30,6 @@ export async function joinClass(formData: FormData) {
 
     revalidatePath("/classes");
     revalidatePath("/classes/browse");
-    redirect(`/classes/${groupId}`);
   } catch (error: any) {
     console.error("Error joining class:", error);
     if (error.code === "23505") {
@@ -38,4 +37,6 @@ export async function joinClass(formData: FormData) {
     }
     throw new Error("Failed to join class. Please try again.");
   }
+
+  redirect(`/classes/${groupId}`);
 }

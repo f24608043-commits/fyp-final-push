@@ -97,34 +97,16 @@ export async function updateTutorProfile(data: {
   return { success: true };
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getTutorProfile(tutorId: string) {
-  // Try inner join first
-  const [profile] = await db
-    .select({
-      tutorId: tutorProfiles.tutorId,
-      bio: tutorProfiles.bio,
-      subjects: tutorProfiles.subjects,
-      hourlyRate: tutorProfiles.hourlyRate,
-      timezone: tutorProfiles.timezone,
-      isActive: tutorProfiles.isActive,
-      rating: tutorProfiles.rating,
-      totalSessions: tutorProfiles.totalSessions,
-      createdAt: tutorProfiles.createdAt,
-      updatedAt: tutorProfiles.updatedAt,
-      displayName: profiles.displayName,
-      avatarUrl: profiles.avatarUrl,
-    })
-    .from(tutorProfiles)
-    .innerJoin(profiles, eq(tutorProfiles.tutorId, profiles.id))
-    .where(eq(tutorProfiles.tutorId, tutorId))
-    .limit(1);
+  if (!tutorId || !UUID_REGEX.test(tutorId)) {
+    return null;
+  }
 
-  if (profile) return profile;
-
-  // Fallback: look up by tutorProfiles.id if tutorId is an integer/row id
-  const numId = parseInt(tutorId, 10);
-  if (!isNaN(numId)) {
-    const [byRowId] = await db
+  try {
+    // Try inner join first
+    const [profile] = await db
       .select({
         tutorId: tutorProfiles.tutorId,
         bio: tutorProfiles.bio,
@@ -141,34 +123,37 @@ export async function getTutorProfile(tutorId: string) {
       })
       .from(tutorProfiles)
       .innerJoin(profiles, eq(tutorProfiles.tutorId, profiles.id))
-      .where(eq(sql`tutor_profiles.id`, numId))
+      .where(eq(tutorProfiles.tutorId, tutorId))
       .limit(1);
 
-    if (byRowId) return byRowId;
+    if (profile) return profile;
+
+    // Fallback: if profile innerJoin failed, try left join
+    const [standaloneTutor] = await db
+      .select({
+        tutorId: tutorProfiles.tutorId,
+        bio: tutorProfiles.bio,
+        subjects: tutorProfiles.subjects,
+        hourlyRate: tutorProfiles.hourlyRate,
+        timezone: tutorProfiles.timezone,
+        isActive: tutorProfiles.isActive,
+        rating: tutorProfiles.rating,
+        totalSessions: tutorProfiles.totalSessions,
+        createdAt: tutorProfiles.createdAt,
+        updatedAt: tutorProfiles.updatedAt,
+        displayName: profiles.displayName,
+        avatarUrl: profiles.avatarUrl,
+      })
+      .from(tutorProfiles)
+      .leftJoin(profiles, eq(tutorProfiles.tutorId, profiles.id))
+      .where(eq(tutorProfiles.tutorId, tutorId))
+      .limit(1);
+
+    return standaloneTutor ?? null;
+  } catch (error) {
+    console.error("Error fetching tutor profile:", error);
+    return null;
   }
-
-  // Fallback: if profile innerJoin failed, try left join
-  const [standaloneTutor] = await db
-    .select({
-      tutorId: tutorProfiles.tutorId,
-      bio: tutorProfiles.bio,
-      subjects: tutorProfiles.subjects,
-      hourlyRate: tutorProfiles.hourlyRate,
-      timezone: tutorProfiles.timezone,
-      isActive: tutorProfiles.isActive,
-      rating: tutorProfiles.rating,
-      totalSessions: tutorProfiles.totalSessions,
-      createdAt: tutorProfiles.createdAt,
-      updatedAt: tutorProfiles.updatedAt,
-      displayName: profiles.displayName,
-      avatarUrl: profiles.avatarUrl,
-    })
-    .from(tutorProfiles)
-    .leftJoin(profiles, eq(tutorProfiles.tutorId, profiles.id))
-    .where(eq(tutorProfiles.tutorId, tutorId))
-    .limit(1);
-
-  return standaloneTutor;
 }
 
 // Tutor Availability Actions

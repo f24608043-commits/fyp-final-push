@@ -231,6 +231,7 @@ export default async function TutoringPage() {
                       <MessagingWidget
                         otherUserId={otherUserId}
                         otherUserName={otherUserName}
+                        inline
                         sessionId={session.id}
                       />
                     </div>

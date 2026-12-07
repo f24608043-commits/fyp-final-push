@@ -3,6 +3,7 @@ import { db } from "@/db";
 import {
   tutorGroupSessions,
   tutorGroups,
+  groups,
   profiles,
 } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
@@ -94,15 +95,43 @@ export async function POST(
     return NextResponse.json({ error: "Only tutors can create group sessions" }, { status: 403 });
   }
 
-  // Get the group
-  const [group] = await db
+  // Get the group from tutor_groups or classes (groups)
+  let [group] = await db
     .select()
     .from(tutorGroups)
     .where(eq(tutorGroups.id, id))
     .limit(1);
 
   if (!group) {
-    return NextResponse.json({ error: "Group not found" }, { status: 404 });
+    const [classGroup] = await db
+      .select()
+      .from(groups)
+      .where(eq(groups.id, id))
+      .limit(1);
+
+    if (!classGroup) {
+      return NextResponse.json({ error: "Group not found" }, { status: 404 });
+    }
+
+    if (classGroup.tutorId !== user.id) {
+      return NextResponse.json({ error: "You can only create sessions for your own groups" }, { status: 403 });
+    }
+
+    // Ensure matching tutorGroups row exists for tutorGroupSessions FK
+    const [createdGroup] = await db
+      .insert(tutorGroups)
+      .values({
+        id: classGroup.id,
+        tutorId: classGroup.tutorId,
+        name: classGroup.name,
+        description: classGroup.description,
+        subject: classGroup.subject,
+        level: classGroup.gradeLevel,
+      })
+      .onConflictDoNothing()
+      .returning();
+
+    group = createdGroup || { ...classGroup, level: classGroup.gradeLevel, isActive: true };
   }
 
   // Verify this group belongs to the tutor

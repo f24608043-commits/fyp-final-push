@@ -36,12 +36,6 @@ export default function FeedListClient({ initialPosts, nextCursor, tag }: FeedLi
   const [hasMore, setHasMore] = useState(!!nextCursor);
   const observerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setPosts(initialPosts);
-    setCursor(nextCursor);
-    setHasMore(!!nextCursor);
-  }, [initialPosts, nextCursor]);
-
   // Poll for new posts from other users every 10 seconds
   useEffect(() => {
     const pollForNewPosts = async () => {

@@ -18,9 +18,10 @@ interface MessagingWidgetProps {
   otherUserId: string;
   otherUserName: string;
   sessionId?: string;
+  inline?: boolean;
 }
 
-export default function MessagingWidget({ otherUserId, otherUserName, sessionId }: MessagingWidgetProps) {
+export default function MessagingWidget({ otherUserId, otherUserName, sessionId, inline = false }: MessagingWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -58,7 +59,7 @@ export default function MessagingWidget({ otherUserId, otherUserName, sessionId 
   useEffect(() => {
     if (!isOpen || !otherUserId) return;
 
-    loadMessages();
+    void loadMessages();
 
     const supabase = createClient();
     const channel = supabase.channel(`widget-messages-${otherUserId}`);
@@ -128,8 +129,23 @@ export default function MessagingWidget({ otherUserId, otherUserName, sessionId 
   };
 
   if (!isOpen) {
+    if (inline) {
+      return (
+        <button
+          type="button"
+          onClick={handleOpen}
+          className="inline-flex items-center gap-2 rounded-full bg-primary text-text-primary px-4 py-2 font-label-sm font-bold shadow-clay-primary border-2 border-surface/30 transform hover:scale-105 active:scale-95 transition-all"
+          title={`Message ${otherUserName}`}
+        >
+          <span className="material-symbols-outlined text-[18px]">chat</span>
+          <span>Message</span>
+        </button>
+      );
+    }
+
     return (
       <button
+        type="button"
         onClick={handleOpen}
         className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-text-primary shadow-clay-primary flex items-center justify-center transform hover:scale-105 active:scale-95 transition-all z-40 border-4 border-surface/30"
         title={`Message ${otherUserName}`}
@@ -172,7 +188,7 @@ export default function MessagingWidget({ otherUserId, otherUserName, sessionId 
           </div>
         ) : (
           messages.map((m) => {
-            const isSelf = m.sender.id === "self" || m.sender.displayName === "You";
+            const isSelf = m.sender.id === "self" || m.sender.id === "current" || m.sender.displayName === "You";
             return (
               <div key={m.id} className={`flex ${isSelf ? "justify-end" : "justify-start"}`}>
                 <div

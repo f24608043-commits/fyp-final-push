@@ -1,9 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { createClient } from "@/utils/supabase/client";
 import { subscribeToPostEngagement } from "@/lib/realtime";
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 interface FeedPost {
   id: string;
@@ -42,10 +51,21 @@ export default function PostCard({ post, onDeleted, onLikeToggle, onCommentCount
   const [isLiked, setIsLiked] = useState(post.likedByMe);
   const [likeCount, setLikeCount] = useState(post.likeCount);
 
-  useEffect(() => {
-    setIsLiked(post.likedByMe);
-    setLikeCount(post.likeCount);
-  }, [post.likedByMe, post.likeCount]);
+  const loadComments = useCallback(async () => {
+    try {
+      const formData = new FormData();
+      formData.append('postId', post.id);
+      formData.append('action', 'getPostComments');
+      const response = await fetch('/feed/actions', {
+        method: 'POST',
+        body: formData,
+      });
+      const result = await response.json();
+      setComments(result.comments || []);
+    } catch (error) {
+      console.error("Error loading comments:", error);
+    }
+  }, [post.id]);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -62,17 +82,19 @@ export default function PostCard({ post, onDeleted, onLikeToggle, onCommentCount
       post.id,
       // onLikeChange
       async (like) => {
-        const supabase = await createClient();
+        const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
-        // Increment/decrement based on like event type
         const isLikedByMe = like.user_id === user.id;
-        const newCount = like.eventType === 'INSERT' 
-          ? post.likeCount + 1 
-          : post.likeCount - 1;
-
-        onLikeToggle(post.id, newCount, isLikedByMe);
+        setLikeCount((prevCount) => {
+          const nextCount = like.eventType === 'INSERT' ? prevCount + 1 : Math.max(0, prevCount - 1);
+          onLikeToggle(post.id, nextCount, isLikedByMe);
+          return nextCount;
+        });
+        if (isLikedByMe) {
+          setIsLiked(like.eventType === 'INSERT');
+        }
       },
       // onCommentChange
       async (comment) => {
@@ -90,7 +112,7 @@ export default function PostCard({ post, onDeleted, onLikeToggle, onCommentCount
     return () => {
       unsubscribe();
     };
-  }, [post.id, showComments]);
+  }, [post.id, post.commentCount, showComments, loadComments, onLikeToggle, onCommentCountChange]);
 
   const handleLike = async () => {
     const nextLiked = !isLiked;
@@ -170,22 +192,6 @@ export default function PostCard({ post, onDeleted, onLikeToggle, onCommentCount
     }
   };
 
-  const loadComments = async () => {
-    try {
-      const formData = new FormData();
-      formData.append('postId', post.id);
-      formData.append('action', 'getPostComments');
-      const response = await fetch('/feed/actions', {
-        method: 'POST',
-        body: formData,
-      });
-      const result = await response.json();
-      setComments(result.comments);
-    } catch (error) {
-      console.error("Error loading comments:", error);
-    }
-  };
-
   const toggleComments = async () => {
     setShowComments(!showComments);
     if (!showComments && comments.length === 0) {
@@ -194,9 +200,10 @@ export default function PostCard({ post, onDeleted, onLikeToggle, onCommentCount
   };
 
   const formatBody = (body: string) => {
-    // Convert hashtags to links
+    // Escape HTML before converting hashtags to links
+    const safeBody = escapeHtml(body);
     const hashtagRegex = /#(\w+)/g;
-    return body.replace(
+    return safeBody.replace(
       hashtagRegex,
       '<a href="/feed/tag/$1" class="text-tertiary hover:underline font-semibold">#$1</a>'
     );

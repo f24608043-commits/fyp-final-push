@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { conversations, conversationMembers, messages, profiles } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -40,6 +41,7 @@ export async function POST(request: Request) {
           type: "direct",
           directKey,
           createdBy: user.id,
+          jitsiRoomId: `lego-direct-${randomUUID().slice(0, 8)}`,
         })
         .returning();
 

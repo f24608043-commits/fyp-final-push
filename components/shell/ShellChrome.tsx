@@ -63,7 +63,7 @@ const NAV_CONFIG: Record<
       { path: "/tutoring/dashboard", label: "Dashboard", icon: "dashboard" },
       { path: "/feed", label: "Feed", icon: "feed" },
       {
-        path: "/tutoring/learner-dashboard",
+        path: "/tutoring/learners",
         label: "Learners",
         icon: "people",
       },

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import { groups, assignments, quizzes, notifications } from "@/db/schema";
+import { groups, assignments, quizzes, notifications, groupAnnouncements } from "@/db/schema";
 import { createClient } from "@/utils/supabase/server";
 import { nanoid } from "nanoid";
 import { revalidatePath } from "next/cache";
@@ -304,6 +304,7 @@ export async function createQuiz(formData: FormData) {
     throw new Error("Assignment ID is required");
   }
 
+  let quizId: string;
   try {
     const [quiz] = await db
       .insert(quizzes)
@@ -317,11 +318,50 @@ export async function createQuiz(formData: FormData) {
       })
       .returning();
 
+    quizId = quiz.id;
     revalidatePath(`/tutoring/classes/${groupId}`);
     revalidatePath(`/tutoring/classes/${groupId}/assignments/${assignmentId}`);
-    redirect(`/tutoring/classes/${groupId}/assignments/${assignmentId}/quiz/${quiz.id}/questions`);
   } catch (error: any) {
     console.error("Error creating quiz:", error);
     throw new Error("Failed to create quiz. Please try again.");
   }
+
+  redirect(`/tutoring/classes/${groupId}/assignments/${assignmentId}/quiz/${quizId}/questions`);
+}
+
+export async function createAnnouncement(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+
+  const groupId = formData.get("groupId") as string;
+  const title = (formData.get("title") as string)?.trim();
+  const content = (formData.get("content") as string)?.trim();
+
+  if (!groupId || !title) {
+    throw new Error("Group ID and announcement title are required");
+  }
+
+  const [group] = await db
+    .select({ tutorId: groups.tutorId })
+    .from(groups)
+    .where(eq(groups.id, groupId))
+    .limit(1);
+
+  if (!group || group.tutorId !== user.id) {
+    throw new Error("Unauthorized");
+  }
+
+  await db.insert(groupAnnouncements).values({
+    groupId,
+    tutorId: user.id,
+    title,
+    content: content || null,
+  });
+
+  revalidatePath(`/tutoring/classes/${groupId}`);
+  revalidatePath(`/classes/${groupId}`);
 }

@@ -5,11 +5,13 @@ import {
   profiles,
   tutorProfiles,
 } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import UserAvatar from "@/components/UserAvatar";
 import EnrollmentStatusBadge from "@/components/EnrollmentStatusBadge";
+import MessageButton from "../MessageButton";
 
 export default async function MyEnrollmentsPage() {
   const supabase = await createClient();
@@ -119,13 +121,7 @@ export default async function MyEnrollmentsPage() {
                   </div>
                   <div className="flex flex-col gap-2">
                     <EnrollmentStatusBadge status={enrollment.status as any} />
-                    <Link
-                      href={`/messages?userId=${enrollment.tutorId}`}
-                      className="rounded-xl border-2 border-tertiary bg-tertiary/10 text-tertiary px-3 py-2 font-label-sm font-bold shadow-clay-surface hover:from-tertiary/10 hover:to-tertiary/10 transition-all flex items-center gap-2"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">chat</span>
-                      Message
-                    </Link>
+                    <MessageButton tutorId={enrollment.tutorId} />
                   </div>
                 </div>
               </div>
@@ -182,13 +178,23 @@ export default async function MyEnrollmentsPage() {
                     <form
                       action={async () => {
                         "use server";
-                        const response = await fetch(
-                          `${process.env.NEXT_PUBLIC_APP_URL}/api/enrollments/${enrollment.id}/cancel`,
-                          { method: "POST" }
-                        );
-                        if (response.ok) {
-                          redirect("/tutoring/my-enrollments");
+                        const supabaseClient = await createClient();
+                        const { data: { user: currentUser } } = await supabaseClient.auth.getUser();
+                        if (!currentUser) {
+                          redirect("/sign-in");
                         }
+                        await db
+                          .update(tutorEnrollments)
+                          .set({ status: "rejected", updatedAt: new Date() })
+                          .where(
+                            and(
+                              eq(tutorEnrollments.id, enrollment.id),
+                              eq(tutorEnrollments.learnerId, currentUser.id),
+                              eq(tutorEnrollments.status, "pending")
+                            )
+                          );
+                        revalidatePath("/tutoring/my-enrollments");
+                        redirect("/tutoring/my-enrollments");
                       }}
                     >
                       <button

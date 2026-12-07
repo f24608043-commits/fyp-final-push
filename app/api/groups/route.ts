@@ -48,13 +48,15 @@ export async function GET(request: Request) {
 
   // Get member counts for each group
   const groupIds = groups.map((g) => g.id);
-  const memberCounts = await db
-    .select({
-      groupId: tutorGroupMembers.groupId,
-      count: tutorGroupMembers.learnerId,
-    })
-    .from(tutorGroupMembers)
-    .where(inArray(tutorGroupMembers.groupId, groupIds));
+  const memberCounts = groupIds.length > 0
+    ? await db
+        .select({
+          groupId: tutorGroupMembers.groupId,
+          count: tutorGroupMembers.learnerId,
+        })
+        .from(tutorGroupMembers)
+        .where(inArray(tutorGroupMembers.groupId, groupIds))
+    : [];
 
   const groupsWithCounts = groups.map((group) => ({
     ...group,

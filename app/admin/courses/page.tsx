@@ -35,7 +35,7 @@ export default async function AdminCoursesPage() {
 
   if (userProfile.role !== 'admin') {
     console.error('[ADMIN ACCESS] Non-admin user attempted access:', user.id, 'role:', userProfile.role);
-    redirect("/?error=admin_only");
+    redirect(userProfile.role === 'tutor' ? "/tutoring/dashboard" : "/path");
   }
 
   const courses = await getAllCourses();

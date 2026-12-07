@@ -2,43 +2,55 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { redirect } from "next/navigation";
-import Mascot from "@/components/Mascot";
+import { useRouter } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 export default function EditAvailabilityPage() {
+  const router = useRouter();
   const [availability, setAvailability] = useState<any[]>([]);
+  const [enabledDays, setEnabledDays] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadAvailability() {
       try {
-        const supabase = await createClient();
+        const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
-        
+
         if (!user) {
-          redirect("/sign-in");
+          router.replace("/sign-in");
           return;
         }
 
         const response = await fetch(`/api/tutor-availability?tutorId=${user.id}`);
         const data = await response.json();
-        setAvailability(data.availability || []);
-      } catch (error) {
-        console.error("Error loading availability:", error);
+        const slots = data.availability || [];
+        setAvailability(slots);
+
+        const initialEnabled: Record<number, boolean> = {};
+        slots.forEach((slot: any) => {
+          initialEnabled[slot.dayOfWeek] = true;
+        });
+        setEnabledDays(initialEnabled);
+      } catch (err) {
+        console.error("Error loading availability:", err);
       } finally {
         setLoading(false);
       }
     }
 
     loadAvailability();
-  }, []);
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
+    setError(null);
 
     try {
       const formData = new FormData(e.currentTarget);
@@ -50,13 +62,14 @@ export default function EditAvailabilityPage() {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        redirect("/tutoring/dashboard");
+        router.push("/tutoring/dashboard");
+        router.refresh();
       } else {
-        alert(data.error || "Failed to save availability");
+        setError(data.error || "Failed to save availability");
       }
-    } catch (error) {
-      console.error("Error saving availability:", error);
-      alert("Failed to save availability");
+    } catch (err) {
+      console.error("Error saving availability:", err);
+      setError("Failed to save availability");
     } finally {
       setSaving(false);
     }
@@ -79,7 +92,7 @@ export default function EditAvailabilityPage() {
           <Skeleton className="mt-4 h-4 w-96 max-w-full" />
         </div>
         <div className="mx-auto mt-6 max-w-4xl space-y-6">
-          {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => (
+          {DAYS.map((day) => (
             <div key={day} className="rounded-[24px] bg-surface p-6 shadow-clay-surface border-4 border-tertiary/30">
               <Skeleton className="h-6 w-32" />
               <div className="mt-4 flex gap-3">
@@ -115,88 +128,94 @@ export default function EditAvailabilityPage() {
 
       {/* Availability Form */}
       <div className="max-w-4xl mx-auto">
+        {error && (
+          <div className="mb-4 rounded-xl border-2 border-error/30 bg-error/10 p-4 text-error font-body-sm">
+            {error}
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-6">
-          {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day, idx) => (
-            <div key={day} className="rounded-[24px] bg-surface p-6 shadow-clay-surface border-4 border-tertiary/30">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-headline-md text-headline-md text-text-primary font-extrabold">
-                  {day}
-                </h3>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name={`day_${idx}_enabled`}
-                    className="w-5 h-5 rounded border-surface-border text-tertiary focus:ring-tertiary"
-                    defaultChecked={availabilityByDay[idx]?.length > 0}
-                    onChange={(e) => {
-                      const container = e.target.closest('.rounded-[24px]');
-                      const slotsContainer = container?.querySelector('.slots-container');
-                      if (slotsContainer) {
-                        (slotsContainer as HTMLElement).style.display = e.target.checked ? 'block' : 'none';
+          {DAYS.map((day, idx) => {
+            const daySlots = availabilityByDay[idx] || [];
+            const isEnabled = !!enabledDays[idx];
+
+            return (
+              <div key={day} className="rounded-[24px] bg-surface p-6 shadow-clay-surface border-4 border-tertiary/30">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-headline-md text-headline-md text-text-primary font-extrabold">
+                    {day}
+                  </h3>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name={`day_${idx}_enabled`}
+                      className="w-5 h-5 rounded border-surface-border text-tertiary focus:ring-tertiary"
+                      checked={isEnabled}
+                      onChange={(e) =>
+                        setEnabledDays((prev) => ({ ...prev, [idx]: e.target.checked }))
                       }
-                    }}
-                  />
-                  <span className="font-label-sm font-semibold text-text-primary">Available</span>
-                </label>
-              </div>
+                    />
+                    <span className="font-label-sm font-semibold text-text-primary">Available</span>
+                  </label>
+                </div>
 
-              <div className={`slots-container ${availabilityByDay[idx]?.length === 0 ? 'hidden' : ''}`}>
-                {availabilityByDay[idx]?.map((slot: any, slotIdx: number) => (
-                  <div key={slot.id} className="flex gap-3 mb-3">
-                    <div className="flex-1">
-                      <label className="block font-label-sm font-semibold mb-1 text-text-primary">
-                        Start Time
-                      </label>
-                      <input
-                        type="time"
-                        name={`day_${idx}_slot_${slotIdx}_start`}
-                        defaultValue={slot.startTime}
-                        className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
-                      />
+                <div className={`slots-container ${!isEnabled ? "hidden" : ""}`}>
+                  {daySlots.length > 0 ? (
+                    daySlots.map((slot: any, slotIdx: number) => (
+                      <div key={slot.id} className="flex gap-3 mb-3">
+                        <div className="flex-1">
+                          <label className="block font-label-sm font-semibold mb-1 text-text-primary">
+                            Start Time
+                          </label>
+                          <input
+                            type="time"
+                            name={`day_${idx}_slot_${slotIdx}_start`}
+                            defaultValue={slot.startTime}
+                            className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <label className="block font-label-sm font-semibold mb-1 text-text-primary">
+                            End Time
+                          </label>
+                          <input
+                            type="time"
+                            name={`day_${idx}_slot_${slotIdx}_end`}
+                            defaultValue={slot.endTime}
+                            className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="flex gap-3 mb-3">
+                      <div className="flex-1">
+                        <label className="block font-label-sm font-semibold mb-1 text-text-primary">
+                          Start Time
+                        </label>
+                        <input
+                          type="time"
+                          name={`day_${idx}_slot_0_start`}
+                          defaultValue="09:00"
+                          className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label className="block font-label-sm font-semibold mb-1 text-text-primary">
+                          End Time
+                        </label>
+                        <input
+                          type="time"
+                          name={`day_${idx}_slot_0_end`}
+                          defaultValue="17:00"
+                          className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
+                        />
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <label className="block font-label-sm font-semibold mb-1 text-text-primary">
-                        End Time
-                      </label>
-                      <input
-                        type="time"
-                        name={`day_${idx}_slot_${slotIdx}_end`}
-                        defaultValue={slot.endTime}
-                        className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                {availabilityByDay[idx]?.length === 0 && (
-                  <div className="flex gap-3 mb-3">
-                    <div className="flex-1">
-                      <label className="block font-label-sm font-semibold mb-1 text-text-primary">
-                        Start Time
-                      </label>
-                      <input
-                        type="time"
-                        name={`day_${idx}_slot_0_start`}
-                        defaultValue="09:00"
-                        className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <label className="block font-label-sm font-semibold mb-1 text-text-primary">
-                        End Time
-                      </label>
-                      <input
-                        type="time"
-                        name={`day_${idx}_slot_0_end`}
-                        defaultValue="17:00"
-                        className="w-full rounded-xl border-2 border-surface-border p-3 focus:border-tertiary focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
           <div className="flex gap-3 pt-4">
             <Link

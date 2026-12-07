@@ -368,10 +368,10 @@ export default async function LearnerDashboardPage() {
                   className="p-6 rounded-xl bg-tertiary/10 border-2 border-tertiary/30 text-center"
                 >
                   <div className="text-5xl mb-3">
-                    {userBadge.badge.iconUrl ? (
+                    {userBadge.badge.iconUrl && (/^(https?:\/\/|\/)/.test(userBadge.badge.iconUrl)) ? (
                       <Image src={userBadge.badge.iconUrl} alt={userBadge.badge.name} width={64} height={64} className="w-16 h-16 mx-auto" />
                     ) : (
-                      "🏆"
+                      <span>{userBadge.badge.iconUrl || "🏆"}</span>
                     )}
                   </div>
                   <p className="font-label-md text-text-primary font-semibold mb-2">

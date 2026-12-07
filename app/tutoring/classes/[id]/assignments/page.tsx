@@ -85,11 +85,11 @@ export default async function TutorAssignmentsPage({ params }: PageProps) {
           <div className="relative z-10 flex flex-col gap-4">
             <div className="flex items-center gap-2">
               <Link
-                href={`/tutoring/classes/${id}/assignments`}
+                href={`/tutoring/classes/${id}`}
                 className="inline-flex items-center gap-1 text-text-muted hover:text-primary font-label-sm font-semibold"
               >
                 <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-                Back to Assignments
+                Back to Class
               </Link>
             </div>
             <div className="flex flex-col gap-2">

@@ -2,6 +2,9 @@ import { getMySessions, getTutorProfile, getTutorAvailability, getPendingRequest
 import { getPendingEnrollments, getAcceptedLearners } from "../enrollment-actions";
 import { getEnrolledLearnersForGroup } from "@/app/messaging/actions";
 import { createClient } from "@/utils/supabase/server";
+import { db } from "@/db";
+import { profiles, groups } from "@/db/schema";
+import { eq, count } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Mascot from "@/components/Mascot";
@@ -90,15 +93,28 @@ export default async function TutorDashboard() {
     redirect("/sign-in");
   }
 
-  const [tutorProfile, mySessions, availability, pendingRequests, pendingEnrollments, acceptedLearners, enrolledLearnersForGroup] = await Promise.all([
+  const [userProfile] = await db
+    .select({ role: profiles.role })
+    .from(profiles)
+    .where(eq(profiles.id, user.id))
+    .limit(1);
+
+  if (userProfile?.role === "learner") {
+    redirect("/tutoring/learner-dashboard");
+  }
+
+  const [tutorProfile, mySessions, availability, pendingRequests, pendingEnrollments, acceptedLearners, enrolledLearnersForGroup, tutorClassCountRows] = await Promise.all([
     getTutorProfile(user.id),
     getMySessions(),
     getTutorAvailability(user.id),
     getPendingRequests(),
     getPendingEnrollments(),
     getAcceptedLearners(),
-    getEnrolledLearnersForGroup().catch(() => []) // Fallback if not tutor
+    getEnrolledLearnersForGroup().catch(() => []), // Fallback if not tutor
+    db.select({ count: count() }).from(groups).where(eq(groups.tutorId, user.id)).catch(() => [{ count: 0 }]),
   ]);
+
+  const tutorClassCount = Number(tutorClassCountRows?.[0]?.count || 0);
 
   // Separate upcoming and past sessions
   const now = new Date();
@@ -152,7 +168,7 @@ export default async function TutorDashboard() {
                 <span className="font-label-sm text-tertiary font-bold uppercase tracking-wider">Groups</span>
               </div>
               <p className="font-headline-2xl text-headline-2xl text-tertiary font-extrabold">
-                {enrolledLearnersForGroup?.length || 0}
+                {tutorClassCount}
               </p>
             </div>
 
@@ -440,6 +456,7 @@ export default async function TutorDashboard() {
                     <MessagingWidget
                       otherUserId={session.learnerId}
                       otherUserName="Learner"
+                      inline
                       sessionId={session.id}
                     />
                   </div>
@@ -562,6 +579,7 @@ export default async function TutorDashboard() {
                   <MessagingWidget
                     otherUserId={learner.learnerId}
                     otherUserName={learner.learner.displayName || "Student"}
+                    inline
                   />
                 </div>
               </div>
