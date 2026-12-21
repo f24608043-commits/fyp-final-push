@@ -1,4 +1,4 @@
-import { getTutors, getMySessions, getPendingRequests } from "./actions";
+import { getTutors, getMySessions, getPendingRequests, acceptSessionRequest, declineSessionRequest } from "./actions";
 import { createClient } from "@/utils/supabase/server";
 import { db } from "@/db";
 import { tutorEnrollments, profiles } from "@/db/schema";
@@ -146,7 +146,6 @@ export default async function TutoringPage() {
                 <div className="flex gap-2">
                   <form action={async () => {
                     "use server";
-                    const { acceptSessionRequest } = await import("./actions");
                     await acceptSessionRequest(request.id, 0);
                   }}>
                     <button className="rounded-full bg-gradient-to-r from-success to-primary text-text-primary px-4 py-2 font-label-md font-bold shadow-clay-surface border-4 border-surface/30 transform hover:scale-105 transition-all active:scale-95">
@@ -155,7 +154,6 @@ export default async function TutoringPage() {
                   </form>
                   <form action={async () => {
                     "use server";
-                    const { declineSessionRequest } = await import("./actions");
                     await declineSessionRequest(request.id);
                   }}>
                     <button className="rounded-xl border-4 border-surface-border bg-surface text-text-muted px-4 py-2 font-label-md font-semibold hover:from-surface hover:to-surface-border transition-all shadow-clay-surface">

@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import Mascot from "@/components/Mascot";
+import { signIn } from "@/app/auth/actions";
 
 export default function SignInPage({
   searchParams,
@@ -27,7 +28,7 @@ export default function SignInPage({
         </div>
 
         {/* Form */}
-        <form action="/auth/sign-in" method="POST" className="space-y-4">
+        <form action={signIn} className="space-y-4">
           <div>
             <label className="block font-label-md text-text-primary mb-1">Email Address</label>
             <input

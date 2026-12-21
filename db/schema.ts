@@ -9,7 +9,6 @@ import {
   timestamp,
   smallint,
   jsonb,
-  unique,
   check,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -83,8 +82,7 @@ export const units = pgTable(
     badgeId: uuid("badge_id").references(() => badges.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.courseId, t.orderIndex)]
+  }
 );
 
 // ── 5. LESSONS ────────────────────────────────────────────
@@ -103,8 +101,7 @@ export const lessons = pgTable(
     isPublished: boolean("is_published").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.unitId, t.orderIndex)]
+  }
 );
 
 // ── 6. CHALLENGES ─────────────────────────────────────────
@@ -147,8 +144,7 @@ export const enrollments = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     placementAnswer: text("placement_answer"),
     enrolledAt: timestamp("enrolled_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.userId, t.courseId)]
+  }
 );
 
 // ── 9. USER_PROGRESS ──────────────────────────────────────
@@ -168,14 +164,13 @@ export const userProgress = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.userId, t.lessonId)]
+  }
 );
 
 // ── 10. BADGES ────────────────────────────────────────────
 export const badges = pgTable("badges", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
+  name: text("name").notNull(),
   description: text("description"),
   iconUrl: text("icon_url"),
   category: text("category"), // academic, behavior, participation, etc.
@@ -199,8 +194,7 @@ export const userBadges = pgTable(
     awardedByTutorId: uuid("awarded_by_tutor_id").references(() => profiles.id, { onDelete: "set null" }),
     context: text("context"), // Optional context for why badge was awarded
     awardedAt: timestamp("awarded_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.userId, t.badgeId)]
+  }
 );
 
 // ── 12. DAILY_ACTIVITY_LOG ────────────────────────────────
@@ -213,8 +207,7 @@ export const dailyActivityLog = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     activityDate: date("activity_date").notNull().default(sql`CURRENT_DATE`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.userId, t.activityDate)]
+  }
 );
 
 // ── 13. FRIENDSHIPS ───────────────────────────────────────
@@ -231,8 +224,7 @@ export const friendships = pgTable(
     status: friendshipStatusEnum("status").notNull().default("pending"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.requesterId, t.addresseeId)]
+  }
 );
 
 // ── 14. FRIEND_STREAKS ────────────────────────────────────
@@ -240,7 +232,6 @@ export const friendStreaks = pgTable("friend_streaks", {
   id: uuid("id").primaryKey().defaultRandom(),
   friendshipId: uuid("friendship_id")
     .notNull()
-    .unique()
     .references(() => friendships.id, { onDelete: "cascade" }),
   streakCount: integer("streak_count").notNull().default(0),
   lastSharedDate: date("last_shared_date"),
@@ -253,7 +244,6 @@ export const tutorProfiles = pgTable("tutor_profiles", {
   id: uuid("id").primaryKey().defaultRandom(),
   tutorId: uuid("tutor_id")
     .notNull()
-    .unique()
     .references(() => profiles.id, { onDelete: "cascade" }),
   bio: text("bio"),
   subjects: text("subjects").array(), // Array of subjects/units they teach
@@ -363,8 +353,7 @@ export const tutorEnrollments = pgTable(
     metadata: jsonb("metadata"), // Additional notes, goals, etc.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.tutorId, t.learnerId)]
+  }
 );
 
 // ── 21. TUTOR_GROUPS ──────────────────────────────────────────
@@ -397,8 +386,7 @@ export const tutorGroupMembers = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     status: groupMemberStatusEnum("status").notNull().default("active"),
     enrolledAt: timestamp("enrolled_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.groupId, t.learnerId)]
+  }
 );
 
 // ── 23. TUTOR_GROUP_SESSIONS ───────────────────────────────────
@@ -500,7 +488,7 @@ export const conversations = pgTable(
     type: conversationTypeEnum("type").notNull().default("direct"),
     title: text("title"),
     createdBy: uuid("created_by").notNull().references(() => profiles.id, { onDelete: "cascade" }),
-    directKey: text("direct_key").unique(), // For direct conversations, ensures one thread per pair (concatenated UUIDs)
+    directKey: text("direct_key"), // For direct conversations, ensures one thread per pair (concatenated UUIDs)
     lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
     jitsiRoomId: text("jitsi_room_id"), // For group live class rooms
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -521,8 +509,7 @@ export const conversationMembers = pgTable(
     role: text("role").notNull().default("member"), // "admin" or "member"
     lastReadAt: timestamp("last_read_at", { withTimezone: true }),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.conversationId, t.userId)]
+  }
 );
 
 // ── 22. MESSAGES ────────────────────────────────────────────
@@ -549,8 +536,7 @@ export const blocks = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.blockerId, t.blockedId)]
+  }
 );
 
 // ── 24. MESSAGE_REPORTS ─────────────────────────────────────
@@ -614,7 +600,6 @@ export const learnerStats = pgTable("learner_stats", {
   id: uuid("id").primaryKey().defaultRandom(),
   learnerId: uuid("learner_id")
     .notNull()
-    .unique()
     .references(() => profiles.id, { onDelete: "cascade" }),
   totalEnrollments: integer("total_enrollments").default(0),
   activeEnrollments: integer("active_enrollments").default(0),
@@ -639,7 +624,7 @@ export const groups = pgTable("groups", {
   subject: text("subject"),
   gradeLevel: text("grade_level"),
   coverImageUrl: text("cover_image_url"),
-  groupCode: text("group_code").unique(),
+  groupCode: text("group_code"),
   privacy: groupPrivacyEnum("privacy").notNull().default("private"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -660,8 +645,7 @@ export const groupMembers = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     role: groupRoleEnum("role").notNull().default("student"),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.groupId, t.userId)]
+  }
 );
 
 // ── 30. ASSIGNMENTS ───────────────────────────────────────────
@@ -714,8 +698,7 @@ export const submissions = pgTable(
     status: submissionStatusEnum("status").notNull().default("submitted"),
     pointsEarned: integer("points_earned"),
     feedback: text("feedback"),
-  },
-  (t) => [unique().on(t.assignmentId, t.studentId)]
+  }
 );
 
 // ── 33. SUBMISSION_ATTACHMENTS ───────────────────────────────
@@ -849,7 +832,6 @@ export const tutorReviews = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique().on(t.tutorId, t.studentId),
     check("rating_check", sql`${t.rating} >= 1 AND ${t.rating} <= 5`)
   ]
 );
@@ -858,6 +840,7 @@ export const tutorReviews = pgTable(
 export const enrollmentRequestStatusEnum = pgEnum("enrollment_request_status", ["pending", "approved", "rejected"]);
 
 export const postTypeEnum = pgEnum("post_type", ["general", "achievement", "resource", "milestone", "question"]);
+export const postVisibilityEnum = pgEnum("post_visibility", ["public", "connections", "group"]);
 
 export const enrollmentRequests = pgTable(
   "enrollment_requests",
@@ -873,8 +856,7 @@ export const enrollmentRequests = pgTable(
     requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
     respondedAt: timestamp("responded_at", { withTimezone: true }),
     responseMessage: text("response_message"),
-  },
-  (t) => [unique().on(t.groupId, t.studentId)]
+  }
 );
 
 // ── 43. POSTS ──────────────────────────────────────────────────
@@ -886,6 +868,8 @@ export const posts = pgTable("posts", {
   body: text("body").notNull(),
   mediaUrls: text("media_urls").array(),
   postType: postTypeEnum("post_type").notNull().default("general"),
+  visibility: postVisibilityEnum("visibility").notNull().default("public"),
+  repostOfId: uuid("repost_of_id"),
   referenceBadgeId: uuid("reference_badge_id").references(() => userBadges.id, { onDelete: "set null" }),
   isDeleted: boolean("is_deleted").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -903,8 +887,7 @@ export const postLikes = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [unique().on(t.postId, t.userId)]
+  }
 );
 
 // ── 45. POST_COMMENTS ─────────────────────────────────────────
@@ -930,3 +913,33 @@ export const postHashtags = pgTable("post_hashtags", {
   tag: text("tag").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── 47. POST_BOOKMARKS ────────────────────────────────────────
+export const postBookmarks = pgTable(
+  "post_bookmarks",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  }
+);
+
+// ── 48. POST_VIEWS ────────────────────────────────────────────
+export const postViews = pgTable(
+  "post_views",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    viewCount: integer("view_count").notNull().default(1),
+    firstViewedAt: timestamp("first_viewed_at", { withTimezone: true }).notNull().defaultNow(),
+    lastViewedAt: timestamp("last_viewed_at", { withTimezone: true }).notNull().defaultNow(),
+  }
+);

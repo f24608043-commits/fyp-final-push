@@ -3,6 +3,7 @@ import { profiles, userProgress, userBadges, badges, friendships, enrollments } 
 import { eq, and, desc, or, inArray, count } from "drizzle-orm";
 import { createClient } from "@/utils/supabase/server";
 import { sendFriendRequest } from "@/app/friends/actions";
+import { startDirectConversation } from "@/app/messaging/actions";
 import Mascot from "@/components/Mascot";
 
 export default async function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
@@ -200,7 +201,6 @@ export default async function ProfilePage({ params }: { params: Promise<{ userId
                     <>
                       <form action={async () => {
                         "use server";
-                        const { startDirectConversation } = await import("../../messaging/actions");
                         await startDirectConversation(targetUserId);
                       }}>
                         <button className="inline-flex items-center gap-2 px-4 py-2 md:px-5 md:py-2.5 bg-surface text-tertiary rounded-full font-label-sm md:font-label-md font-bold shadow-clay-surface hover:bg-tertiary/10 transition-all active:scale-95 text-sm md:text-base">

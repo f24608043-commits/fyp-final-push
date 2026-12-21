@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   compress: true,
   // Turbopack config (empty to silence warning)
   turbopack: {},
+  // Allow browser preview origin for development
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
 };
 
 export default withBundleAnalyzer({

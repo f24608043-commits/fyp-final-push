@@ -43,6 +43,13 @@
       "when": 1790880901938,
       "tag": "0005_fast_leech",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797832740826,
+      "tag": "0006_gray_shiver_man",
+      "breakpoints": true
     }
   ]
 }

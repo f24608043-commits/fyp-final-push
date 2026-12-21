@@ -136,6 +136,7 @@ export default function MessagingWidget({ otherUserId, otherUserName, sessionId,
           onClick={handleOpen}
           className="inline-flex items-center gap-2 rounded-full bg-primary text-text-primary px-4 py-2 font-label-sm font-bold shadow-clay-primary border-2 border-surface/30 transform hover:scale-105 active:scale-95 transition-all"
           title={`Message ${otherUserName}`}
+          suppressHydrationWarning
         >
           <span className="material-symbols-outlined text-[18px]">chat</span>
           <span>Message</span>

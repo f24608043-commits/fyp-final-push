@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createNotification } from "@/app/notifications/actions";
 
 export async function submitQuiz(formData: FormData) {
   const supabase = await createClient();
@@ -59,7 +60,6 @@ export async function submitQuiz(formData: FormData) {
         .limit(1);
 
       if (assignment?.tutorId) {
-        const { createNotification } = await import("@/app/notifications/actions");
         await createNotification({
           userId: assignment.tutorId,
           type: "assignment_submitted",

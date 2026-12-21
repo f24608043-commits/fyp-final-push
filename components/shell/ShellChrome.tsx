@@ -82,6 +82,7 @@ const NAV_CONFIG: Record<
       { path: "/admin/courses", label: "Courses", icon: "school" },
       { path: "/admin/badges", label: "Badges", icon: "military_tech" },
       { path: "/admin/tutoring", label: "Tutoring", icon: "groups" },
+      { path: "/feed", label: "Feed", icon: "feed" },
       { path: "/messages", label: "Messages", icon: "chat" },
     ],
     bottom: [

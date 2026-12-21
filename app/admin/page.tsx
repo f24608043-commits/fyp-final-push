@@ -182,6 +182,16 @@ export default async function AdminDashboard() {
               <p className="font-body-sm text-text-muted">Tutor oversight</p>
             </div>
           </Link>
+
+          <Link href="/admin/demo-seed" className="rounded-[24px] bg-gradient-to-br from-primary/10 to-success/10 p-4 border-4 border-primary/30 hover:from-primary/10 hover:to-success/10 transition-all flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-success text-text-primary flex items-center justify-center shadow-clay-surface border-2 border-surface/30">
+              <span className="material-symbols-outlined text-[20px]">groups</span>
+            </div>
+            <div>
+              <p className="font-label-md text-text-primary font-semibold">Demo Data</p>
+              <p className="font-body-sm text-text-muted">Seed demo accounts</p>
+            </div>
+          </Link>
         </div>
       </div>
 

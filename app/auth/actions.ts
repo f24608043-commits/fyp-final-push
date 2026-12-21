@@ -6,6 +6,8 @@ import { eq } from "drizzle-orm";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { sql } from "drizzle-orm";
+import postgres from "postgres";
 
 export async function signUp(formData: FormData) {
   const email = formData.get("email") as string;
@@ -101,12 +103,18 @@ export async function signIn(formData: FormData) {
   if (data.user) {
     let profile = null;
     try {
-      const [profileResult] = await db
-        .select()
-        .from(profiles)
-        .where(eq(profiles.id, data.user.id))
-        .limit(1);
-      profile = profileResult;
+      // Use raw SQL to avoid schema validation issues
+      const sqlClient = postgres(process.env.DATABASE_URL!, {
+        ssl: { rejectUnauthorized: false },
+      });
+      const profileResult = await sqlClient`
+        SELECT id, role, display_name, onboarding_done
+        FROM profiles
+        WHERE id = ${data.user.id}::uuid
+        LIMIT 1
+      `;
+      await sqlClient.end();
+      profile = profileResult[0];
     } catch (error) {
       console.error('Error fetching profile during login:', error);
       // Fallback: redirect to path as learner by default
@@ -121,7 +129,7 @@ export async function signIn(formData: FormData) {
         redirect("/tutoring/dashboard");
       } else if (profile.role === "learner") {
         // Learners go to onboarding if not done, otherwise path
-        if (profile.onboardingDone) {
+        if (profile.onboarding_done) {
           redirect("/path");
         } else {
           redirect("/onboarding");

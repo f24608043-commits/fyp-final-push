@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { recordLibraryView } from "./actions";
 
 interface VideoPlayerProps {
   videoUrl: string;
@@ -14,7 +15,6 @@ export default function VideoPlayer({ videoUrl, lessonId }: VideoPlayerProps) {
     if (!hasPlayed) {
       setHasPlayed(true);
       try {
-        const { recordLibraryView } = await import("./actions");
         await recordLibraryView(lessonId);
       } catch (error) {
         console.error("Failed to record library view:", error);

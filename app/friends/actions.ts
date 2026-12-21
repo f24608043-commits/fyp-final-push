@@ -6,6 +6,7 @@ import { eq, and, or, desc, inArray, gte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { notifyFriendRequest, notifyFriendAccepted } from "@/app/notifications/actions";
+import { getOrCreateDirectConversation } from "@/app/messaging/actions";
 
 export async function sendFriendRequest(addresseeId: string) {
   const supabase = await createClient();
@@ -142,7 +143,6 @@ export async function acceptFriendRequest(friendshipId: string) {
 
     // Automatically create a direct conversation between the two friends without redirect
     try {
-      const { getOrCreateDirectConversation } = await import("../messaging/actions");
       await getOrCreateDirectConversation(friendship[0].requesterId);
     } catch (convoError) {
       console.warn("Could not auto-create direct conversation:", convoError);

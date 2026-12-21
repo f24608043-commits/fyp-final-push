@@ -1,4 +1,4 @@
-import { getSession, getSessionNotes, addSessionNote } from "@/app/tutoring/actions";
+import { getSession, getSessionNotes, addSessionNote, updateSessionStatus } from "@/app/tutoring/actions";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import Mascot from "@/components/Mascot";
@@ -239,7 +239,6 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
           <div className="flex gap-3">
             <form action={async () => {
               "use server";
-              const { updateSessionStatus } = await import("../../actions");
               await updateSessionStatus(sessionId, "completed");
             }}>
               <button className="px-4 py-2 bg-success text-text-primary rounded-xl font-label-md font-bold shadow-glow hover:bg-primary transition-all active:translate-y-[2px]">
@@ -248,7 +247,6 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
             </form>
             <form action={async () => {
               "use server";
-              const { updateSessionStatus } = await import("../../actions");
               await updateSessionStatus(sessionId, "cancelled");
             }}>
               <button className="px-4 py-2 bg-error text-text-error rounded-xl font-label-md font-bold hover:bg-error transition-all active:translate-y-[2px]">

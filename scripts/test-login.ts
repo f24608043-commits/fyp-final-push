@@ -11,9 +11,8 @@ async function testLogin() {
   console.log("=== Testing Login ===\n");
 
   const accounts = [
-    { email: "testlearner+test@gmail.com", password: "Test123456!" },
-    { email: "orphix.itsolutions@gmail.com", password: "Qasim.11" },
-    { email: "alexabraham587@gmail.com", password: "Qasim.11" },
+    { email: "sarah.chen.demo@lego.app", password: "demo123456" },
+    { email: "james.wilson.demo@lego.app", password: "demo123456" },
   ];
 
   for (const account of accounts) {
@@ -27,6 +26,20 @@ async function testLogin() {
       console.log(`  ✗ Error: ${error.message}`);
     } else {
       console.log(`  ✓ Success! User ID: ${data.user?.id}`);
+      
+      // Try to get profile
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user?.id)
+        .single();
+      
+      if (profileError) {
+        console.log(`  ✗ Profile error: ${profileError.message}`);
+      } else {
+        console.log(`  ✓ Profile: ${profileData?.display_name} (${profileData?.role})`);
+      }
+      
       await supabase.auth.signOut();
     }
   }

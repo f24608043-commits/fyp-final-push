@@ -1,6 +1,6 @@
-import { getMySessions, getTutorProfile, getTutorAvailability, getPendingRequests } from "../actions";
-import { getPendingEnrollments, getAcceptedLearners } from "../enrollment-actions";
-import { getEnrolledLearnersForGroup } from "@/app/messaging/actions";
+import { getMySessions, getTutorProfile, getTutorAvailability, getPendingRequests, acceptSessionRequest, declineSessionRequest, createTutorProfile, updateSessionStatus } from "../actions";
+import { getPendingEnrollments, getAcceptedLearners, acceptTutorEnrollment, rejectTutorEnrollment } from "../enrollment-actions";
+import { getEnrolledLearnersForGroup, createGroupConversation } from "@/app/messaging/actions";
 import { createClient } from "@/utils/supabase/server";
 import { db } from "@/db";
 import { profiles, groups } from "@/db/schema";
@@ -18,7 +18,6 @@ import EditAvailabilityButton from "./EditAvailabilityButton";
 async function acceptRequest(requestId: string) {
   "use server";
   try {
-    const { acceptSessionRequest } = await import("../actions");
     await acceptSessionRequest(requestId, 0);
   } catch (error) {
     console.error("Accept request error:", error);
@@ -30,7 +29,6 @@ async function acceptRequest(requestId: string) {
 async function declineRequest(requestId: string) {
   "use server";
   try {
-    const { declineSessionRequest } = await import("../actions");
     await declineSessionRequest(requestId);
   } catch (error) {
     console.error("Decline request error:", error);
@@ -42,7 +40,6 @@ async function declineRequest(requestId: string) {
 async function acceptEnrollment(enrollmentId: string) {
   "use server";
   try {
-    const { acceptTutorEnrollment } = await import("../enrollment-actions");
     await acceptTutorEnrollment(enrollmentId);
   } catch (error) {
     console.error("Accept enrollment error:", error);
@@ -54,7 +51,6 @@ async function acceptEnrollment(enrollmentId: string) {
 async function rejectEnrollment(enrollmentId: string) {
   "use server";
   try {
-    const { rejectTutorEnrollment } = await import("../enrollment-actions");
     await rejectTutorEnrollment(enrollmentId);
   } catch (error) {
     console.error("Reject enrollment error:", error);
@@ -66,7 +62,6 @@ async function rejectEnrollment(enrollmentId: string) {
 async function createGroup(formData: FormData) {
   "use server";
   try {
-    const { createGroupConversation } = await import("@/app/messaging/actions");
     const name = formData.get("groupName") as string;
     const selectedLearners = formData.getAll("learners") as string[];
     await createGroupConversation(selectedLearners, name);
@@ -212,7 +207,6 @@ export default async function TutorDashboard() {
           <p className="font-body-md text-secondary mb-4">Complete your profile to start accepting students.</p>
           <form action={async (formData: FormData) => {
             "use server";
-            const { createTutorProfile } = await import("../actions");
             const bio = formData.get("bio") as string;
             const subjects = formData.get("subjects") as string;
             const hourlyRate = formData.get("hourlyRate") ? parseInt(formData.get("hourlyRate") as string) : null;
@@ -502,7 +496,6 @@ export default async function TutorDashboard() {
                   </div>
                   <form action={async () => {
                     "use server";
-                    const { updateSessionStatus } = await import("../actions");
                     await updateSessionStatus(session.id, "completed");
                   }}>
                     <button className="shrink-0 rounded-full bg-tertiary text-text-primary px-4 py-2 font-label-md font-bold shadow-clay-primary border-2 border-surface/30 transform hover:scale-105 transition-all active:scale-95">

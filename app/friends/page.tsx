@@ -1,5 +1,6 @@
 import { getFriendList, getPendingRequests, getSuggestedFriends, sendFriendRequest } from "./actions";
 import { acceptFriendRequest, rejectFriendRequest, removeFriend } from "./actions";
+import { startDirectConversation } from "../messaging/actions";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import Mascot from "@/components/Mascot";
@@ -45,7 +46,6 @@ async function sendRequest(userId: string) {
 async function messageFriend(userId: string) {
   "use server";
   try {
-    const { startDirectConversation } = await import("../messaging/actions");
     await startDirectConversation(userId);
   } catch (error) {
     console.error("Message friend error:", error);

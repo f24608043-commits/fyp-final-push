@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { checkAndAwardBadges } from "@/app/gamification/actions";
+import { updateFriendStreaks } from "@/app/friends/actions";
 
 export interface QuizSubmissionResult {
   success: boolean;
@@ -173,7 +174,6 @@ export async function submitQuiz(
     }
 
     // 7. Update friend streaks (Duolingo-style)
-    const { updateFriendStreaks } = await import("../friends/actions");
     await updateFriendStreaks(user.id);
 
     // 7. Insert daily activity log

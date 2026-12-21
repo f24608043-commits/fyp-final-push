@@ -921,10 +921,9 @@ export async function createGroupConversation(learnerIds: string[], name: string
   );
 
   // Notify each added learner in realtime
-  const { notifications: notifsTable } = await import("@/db/schema");
   for (const learnerId of uniqueLearnerIds) {
     try {
-      await db.insert(notifsTable).values({
+      await db.insert(notifications).values({
         userId: learnerId,
         type: "group_added",
         title: "Added to Study Group",
@@ -950,23 +949,21 @@ export async function getEnrolledLearnersForGroup() {
     throw new Error("Only tutors can access enrolled learners");
   }
 
-  const { tutorEnrollments: enrollments, profiles: profilesTable } = await import("@/db/schema");
-  
   const learners = await db
     .select({
-      id: profilesTable.id,
-      displayName: profilesTable.displayName,
-      avatarUrl: profilesTable.avatarUrl,
+      id: profiles.id,
+      displayName: profiles.displayName,
+      avatarUrl: profiles.avatarUrl,
     })
-    .from(enrollments)
-    .innerJoin(profilesTable, eq(enrollments.learnerId, profilesTable.id))
+    .from(tutorEnrollments)
+    .innerJoin(profiles, eq(tutorEnrollments.learnerId, profiles.id))
     .where(
       and(
-        eq(enrollments.tutorId, user.id),
-        eq(enrollments.status, "accepted")
+        eq(tutorEnrollments.tutorId, user.id),
+        eq(tutorEnrollments.status, "accepted")
       )
     )
-    .orderBy(profilesTable.displayName);
+    .orderBy(profiles.displayName);
 
   return learners;
 }

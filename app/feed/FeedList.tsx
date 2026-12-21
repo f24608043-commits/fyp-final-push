@@ -8,6 +8,7 @@ export default async function FeedList() {
     <FeedListClient
       initialPosts={result.posts}
       nextCursor={result.nextCursor}
+      initialMode={result.mode}
     />
   );
 }
