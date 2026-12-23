@@ -174,7 +174,7 @@ export default function VideoFeed({ posts }: VideoFeedProps) {
             style={{ scrollSnapAlign: "start" }}
           >
             <video
-              ref={el => videoRefs.current[index] = el}
+              ref={(el) => { videoRefs.current[index] = el; }}
               src={item.videoUrl}
               className="h-full w-full object-contain"
               muted={isMuted}
